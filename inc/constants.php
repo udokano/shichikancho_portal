@@ -29,6 +29,7 @@ define( 'TAX_JOB_IND',     'job_industry' );
 define( 'TAX_WALK_SCENE',  'walk_scene' );
 define( 'TAX_PHOTO_SEASON','photo_season' );
 define( 'TAX_NEWS_CAT',   'news_category' );
+define( 'TAX_COLUMN_WRITER', 'column_writer' );
 
 // ページテンプレート定数
 // 本文をブロックエディタで管理し、ヒーローを ACF で持つページ用

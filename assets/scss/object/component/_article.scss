@@ -382,15 +382,32 @@
       align-items: flex-start;
 
       @include sp { gap: rem(16); }
+
+      // 執筆者が複数のとき
+      & + & {
+        margin-top: rem(24);
+        padding-top: rem(24);
+        border-top: 1px solid rgba($color-border, 0.5);
+      }
     }
 
     &-avatar {
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: rem(72);
       height: rem(72);
       border-radius: 50%;
       overflow: hidden;
       background-color: $color-border;
+      color: #fff;
+
+      // 写真未設定時
+      &-icon {
+        width: rem(36);
+        height: rem(36);
+      }
 
       img {
         width: 100%;
@@ -409,6 +426,12 @@
       font-weight: 700;
       color: $color-text;
       margin: 0 0 rem(8);
+    }
+
+    &-role {
+      font-size: rem(13);
+      color: $color-text-muted;
+      margin: rem(-4) 0 rem(8);
     }
 
     &-bio {

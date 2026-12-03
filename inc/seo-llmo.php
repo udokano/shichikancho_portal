@@ -429,6 +429,45 @@ function sc_aioseo_schema_enrich( $graph ) {
 	return $graph;
 }
 
+// ─── AIOSEO のコラム投稿者を執筆者タームに差し替え ──────────
+/**
+ * AIOSEO は WP ユーザー（ログイン名 admin）を Person と /author/ ページで出すため、
+ * コラムでは執筆者タームに置き換えて Person ノードを外す
+ */
+add_filter( 'aioseo_schema_output', 'sc_aioseo_schema_column_writer', 16 );
+
+// meta name="author" も WP ユーザー名（admin）になる。名前は差し替えられないのでコラムでは出さない
+add_filter( 'aioseo_author_meta', function ( $show ) {
+	return is_singular( CPT_COLUMN ) ? false : $show;
+} );
+
+function sc_aioseo_schema_column_writer( $graph ) {
+	if ( ! is_array( $graph ) || ! is_singular( CPT_COLUMN ) ) return $graph;
+
+	$writers = sc_column_writers_schema( get_queried_object_id() );
+
+	// 投稿者ユーザーの Person ノード（@id が /author/〜#author）を除去
+	$graph = array_values( array_filter(
+		$graph,
+		fn( $g ) => ! is_array( $g )
+			|| ( $g['@type'] ?? '' ) !== 'Person'
+			|| ! str_contains( (string) ( $g['@id'] ?? '' ), '#author' )
+	) );
+
+	// 記事・WebPage の author / creator 参照を差し替え
+	foreach ( $graph as &$g ) {
+		if ( ! is_array( $g ) ) continue;
+		foreach ( [ 'author', 'creator' ] as $key ) {
+			if ( isset( $g[ $key ] ) ) {
+				$g[ $key ] = count( $writers ) === 1 ? $writers[0] : $writers;
+			}
+		}
+	}
+	unset( $g );
+
+	return $graph;
+}
+
 // shop / spot は記事ではなく場所ページのため og:type を website に補正（article:* タグも除去）
 add_filter( 'aioseo_facebook_tags', 'sc_aioseo_og_type_place' );
 

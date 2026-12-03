@@ -14,10 +14,8 @@ if ( function_exists( 'schema_article' ) ) schema_article( get_the_ID() );
 $thumb     = get_the_post_thumbnail_url( get_the_ID(), 'large' ) ?: '';
 $cats      = get_the_terms( get_the_ID(), TAX_COLUMN_CAT );
 $tags      = get_the_terms( get_the_ID(), 'post_tag' );
-$author_id = get_the_author_meta( 'ID' );
-$author    = get_the_author();
-$avatar    = get_avatar_url( $author_id, [ 'size' => 80 ] );
-$bio       = get_the_author_meta( 'description' );
+// 執筆者はタームで管理（投稿者ユーザー名はログイン名のため出さない）
+$writers   = sc_column_writers( get_the_ID() );
 $read_min  = max( 1, round( mb_strlen( strip_tags( get_the_content() ) ) / 400 ) );
 
 // 目次（h2/h3 から自動生成）
@@ -129,7 +127,7 @@ $related_query = new WP_Query( $related_args );
 				<div class="p-column-single__meta">
 					<span class="p-column-single__author">
 						<svg class="p-column-single__meta-icon" aria-hidden="true" focusable="false"><use href="#icon-person"></use></svg>
-						<?php echo esc_html( $author ); ?>
+						<?php echo esc_html( implode( '、', wp_list_pluck( $writers, 'name' ) ) ); ?>
 					</span>
 					<span class="p-column-single__date">
 						<?php echo wp_kses_post( sc_post_dates_html( get_the_ID() ) ); ?>
@@ -184,17 +182,38 @@ $related_query = new WP_Query( $related_args );
 				<!-- 著者プロフィール -->
 				<aside class="c-article__author p-column-single__bio" aria-label="この記事を書いた人">
 					<p class="c-article__author-label p-column-single__bio-label">この記事を書いた人</p>
+					<?php foreach ( $writers as $writer ) :
+						$writer_img = $writer['image_id'] ? wp_get_attachment_image_url( $writer['image_id'], 'thumbnail' ) : '';
+					?>
 					<div class="c-article__author-body p-column-single__bio-body">
 						<span class="c-article__author-avatar">
-							<img class="u-img-cover" src="<?php echo esc_url( $avatar ); ?>" alt="" aria-hidden="true" width="80" height="80" loading="lazy">
+							<?php if ( $writer_img ) : ?>
+							<img src="<?php echo esc_url( $writer_img ); ?>" alt="" aria-hidden="true" width="80" height="80" loading="lazy">
+							<?php else : ?>
+							<svg class="c-article__author-avatar-icon" aria-hidden="true" focusable="false">
+								<use href="#icon-person"></use>
+							</svg>
+							<?php endif; ?>
 						</span>
 						<div class="c-article__author-info p-column-single__bio-text">
-							<p class="c-article__author-name p-column-single__bio-name"><?php echo esc_html( $author ); ?></p>
-							<?php if ( $bio ) : ?>
-							<p class="c-article__author-bio p-column-single__bio-desc"><?php echo esc_html( $bio ); ?></p>
+							<p class="c-article__author-name p-column-single__bio-name">
+								<?php echo esc_html( $writer['name'] ); ?>
+							</p>
+							<?php if ( $writer['role'] ) : ?>
+							<p class="c-article__author-role">
+								<?php echo esc_html( $writer['role'] ); ?>
+							</p>
+							<?php endif; ?>
+							<?php if ( $writer['bio'] ) : ?>
+							<p class="c-article__author-bio p-column-single__bio-desc">
+								<?php echo esc_html( $writer['bio'] ); ?>
+							</p>
 							<?php endif; ?>
 						</div>
+						<!-- /.c-article__author-info -->
 					</div>
+					<!-- /.c-article__author-body -->
+					<?php endforeach; ?>
 				</aside>
 				<!-- /.c-article__author -->
 

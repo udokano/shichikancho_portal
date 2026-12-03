@@ -113,9 +113,10 @@ add_filter( 'register_post_type_args', function ( array $args, string $post_type
 	return $args;
 }, 10, 2 );
 
-// 既存 post 個別URL・blog アーカイブへのアクセスを 404 化
+// 既存 post 個別URL・blog アーカイブ・投稿者アーカイブへのアクセスを 404 化
+// 投稿者アーカイブは URL にログイン名が出るため閉じる（コラムの書き手は執筆者タームで表示）
 add_action( 'template_redirect', function (): void {
-	if ( is_singular( 'post' ) || is_post_type_archive( 'post' ) || is_home() ) {
+	if ( is_singular( 'post' ) || is_post_type_archive( 'post' ) || is_home() || is_author() ) {
 		// is_home() = posts ページ。フロントが固定ページなら影響なし
 		if ( ! is_front_page() ) {
 			global $wp_query;

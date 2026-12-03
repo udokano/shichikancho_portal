@@ -403,3 +403,69 @@ function sc_get_area_access(): array {
 		[ 'icon' => 'icon-bicycle',  'label' => '自転車',     'time' => '約5〜10分', 'text' => 'PULCLE（静岡市シェアサイクル）の利用が便利。市内各所にポートあり' ],
 	];
 }
+
+/**
+ * コラムの執筆者（タクソノミー column_writer のターム）
+ * 投稿者はログイン用ユーザーのため表示に使わない（ログイン名が外に出る）
+ * 未設定の記事は運営の町内会として返す
+ *
+ * @return array<int, array{name: string, role: string, bio: string, image_id: int, is_org: bool}>
+ */
+function sc_column_writers( int $post_id ): array {
+	$writers = [];
+	$terms   = get_the_terms( $post_id, TAX_COLUMN_WRITER );
+
+	if ( $terms && ! is_wp_error( $terms ) ) {
+		foreach ( $terms as $term ) {
+			$writers[] = [
+				'name'     => $term->name,
+				'role'     => function_exists( 'get_field' ) ? (string) get_field( 'writer_role', $term ) : '',
+				'bio'      => $term->description,
+				'image_id' => function_exists( 'get_field' ) ? (int) get_field( 'writer_image', $term ) : 0,
+				'is_org'   => false,
+			];
+		}
+	}
+
+	if ( ! $writers ) {
+		// テーマの SC_ORG_NAME は旧名称のまま（子テーマがヘッダー内だけ置換）のため直書き
+		$writers[] = [
+			'name'     => '七間町町内会',
+			'role'     => '',
+			'bio'      => '',
+			'image_id' => 0,
+			'is_org'   => true,
+		];
+	}
+
+	return $writers;
+}
+
+/**
+ * 執筆者を JSON-LD の author 用に変換
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function sc_column_writers_schema( int $post_id ): array {
+	$nodes = [];
+	foreach ( sc_column_writers( $post_id ) as $w ) {
+		if ( $w['is_org'] ) {
+			$nodes[] = [
+				'@type' => 'Organization',
+				'name'  => $w['name'],
+				'url'   => home_url( '/' ),
+			];
+			continue;
+		}
+		$node = [
+			'@type' => 'Person',
+			'name'  => $w['name'],
+		];
+		if ( $w['role'] ) $node['jobTitle'] = $w['role'];
+		if ( $w['bio'] )  $node['description'] = wp_strip_all_tags( $w['bio'] );
+		$img = $w['image_id'] ? wp_get_attachment_image_url( $w['image_id'], 'medium' ) : '';
+		if ( $img ) $node['image'] = $img;
+		$nodes[] = $node;
+	}
+	return $nodes;
+}

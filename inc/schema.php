@@ -649,9 +649,15 @@ function schema_article( int $post_id ): void {
 	$thumb      = get_the_post_thumbnail_url( $post_id, 'large' ) ?: '';
 	$published  = get_the_date( 'c', $post_id );
 	$modified   = get_the_modified_date( 'c', $post_id );
-	$author_name = get_field( 'column_author_name', $post_id )
-		?: get_field( 'resident_name', $post_id )
-		?: SC_ORG_NAME;
+	// コラムは執筆者ターム、それ以外は従来どおり
+	if ( get_post_type( $post_id ) === CPT_COLUMN ) {
+		$author = sc_column_writers_schema( $post_id );
+	} else {
+		$author = [
+			'@type' => 'Person',
+			'name'  => get_field( 'resident_name', $post_id ) ?: SC_ORG_NAME,
+		];
+	}
 	$excerpt    = get_the_excerpt( $post_id );
 
 	sc_output_schema( [
@@ -663,10 +669,7 @@ function schema_article( int $post_id ): void {
 		'url'              => get_permalink( $post_id ),
 		'datePublished'    => $published,
 		'dateModified'     => $modified,
-		'author'           => [
-			'@type' => 'Person',
-			'name'  => $author_name,
-		],
+		'author'           => $author,
 		'publisher'        => [
 			'@type' => 'Organization',
 			'name'  => SC_ORG_NAME,
