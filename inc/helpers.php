@@ -428,9 +428,8 @@ function sc_column_writers( int $post_id ): array {
 	}
 
 	if ( ! $writers ) {
-		// テーマの SC_ORG_NAME は旧名称のまま（子テーマがヘッダー内だけ置換）のため直書き
 		$writers[] = [
-			'name'     => '七間町町内会',
+			'name'     => sc_org_display_name(),
 			'role'     => '',
 			'bio'      => '',
 			'image_id' => 0,
@@ -468,4 +467,28 @@ function sc_column_writers_schema( int $post_id ): array {
 		$nodes[] = $node;
 	}
 	return $nodes;
+}
+
+/**
+ * 画面に出す運営者名
+ * テーマの SC_ORG_NAME は旧名称のまま（子テーマがヘッダー内だけ置換）のため別に持つ
+ *
+ * @return string
+ */
+function sc_org_display_name(): string {
+	return '七間町町内会';
+}
+
+/**
+ * 記事の投稿者として出す名前
+ * 表示名がログイン名と同じ（admin など）・投稿者なしのときは運営者名
+ *
+ * @return string
+ */
+function sc_post_author_display_name( int $post_id ): string {
+	$user = get_userdata( (int) get_post_field( 'post_author', $post_id ) );
+	if ( ! $user || '' === $user->display_name || $user->display_name === $user->user_login ) {
+		return sc_org_display_name();
+	}
+	return $user->display_name;
 }

@@ -111,10 +111,7 @@ if ( function_exists( 'schema_item_list' ) && $col_query->posts ) schema_item_li
 					$thumb   = sc_thumbnail_url( $pid, 'large' );
 					$cats    = get_the_terms( $pid, TAX_COLUMN_CAT );
 					$cat     = ( $cats && ! is_wp_error( $cats ) ) ? $cats[0] : null;
-					$author_name = get_field( 'column_author_name', $pid );
-					if ( ! $author_name ) {
-						$author_name = get_the_author_meta( 'display_name', get_post_field( 'post_author', $pid ) );
-					}
+					$author_name = implode( '、', wp_list_pluck( sc_column_writers( $pid ), 'name' ) );
 					$excerpt = get_field( 'column_excerpt', $pid );
 					if ( ! $excerpt ) $excerpt = wp_trim_words( get_the_excerpt(), 24 );
 					$read_time = (int) get_field( 'column_read_time', $pid );
@@ -358,10 +355,7 @@ if ( function_exists( 'schema_item_list' ) && $col_query->posts ) schema_item_li
 							$cats   = get_the_terms( $pid, TAX_COLUMN_CAT );
 							$cat    = ( $cats && ! is_wp_error( $cats ) ) ? $cats[0] : null;
 							$tags   = get_the_terms( $pid, 'post_tag' );
-							$author_name = get_field( 'column_author_name', $pid );
-							if ( ! $author_name ) {
-								$author_name = get_the_author_meta( 'display_name', get_post_field( 'post_author', $pid ) );
-							}
+							$author_name = implode( '、', wp_list_pluck( sc_column_writers( $pid ), 'name' ) );
 							$excerpt = get_field( 'column_excerpt', $pid );
 							if ( ! $excerpt ) $excerpt = wp_trim_words( get_the_excerpt(), 60 );
 							$read_time = (int) get_field( 'column_read_time', $pid );

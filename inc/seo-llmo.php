@@ -429,22 +429,30 @@ function sc_aioseo_schema_enrich( $graph ) {
 	return $graph;
 }
 
-// ─── AIOSEO のコラム投稿者を執筆者タームに差し替え ──────────
+// ─── AIOSEO の投稿者（WP ユーザー）を差し替え ──────────
 /**
- * AIOSEO は WP ユーザー（ログイン名 admin）を Person と /author/ ページで出すため、
- * コラムでは執筆者タームに置き換えて Person ノードを外す
+ * AIOSEO は WP ユーザーを Person として出し、@id・url にログイン名入りの /author/ を使う。
+ * /author/ は 404 にしているので、コラムは執筆者ターム、お知らせ・イベントは投稿者の表示名（組織）に置き換える
  */
-add_filter( 'aioseo_schema_output', 'sc_aioseo_schema_column_writer', 16 );
+add_filter( 'aioseo_schema_output', 'sc_aioseo_schema_post_author', 16 );
 
 // meta name="author" も WP ユーザー名（admin）になる。名前は差し替えられないのでコラムでは出さない
 add_filter( 'aioseo_author_meta', function ( $show ) {
 	return is_singular( CPT_COLUMN ) ? false : $show;
 } );
 
-function sc_aioseo_schema_column_writer( $graph ) {
-	if ( ! is_array( $graph ) || ! is_singular( CPT_COLUMN ) ) return $graph;
+function sc_aioseo_schema_post_author( $graph ) {
+	if ( ! is_array( $graph ) || ! is_singular( [ CPT_COLUMN, CPT_NEWS, CPT_EVENT ] ) ) return $graph;
 
-	$writers = sc_column_writers_schema( get_queried_object_id() );
+	$post_id = get_queried_object_id();
+	if ( is_singular( CPT_COLUMN ) ) {
+		$writers = sc_column_writers_schema( $post_id );
+	} else {
+		$name    = sc_post_author_display_name( $post_id );
+		$org     = [ '@type' => 'Organization', 'name' => $name ];
+		if ( sc_org_display_name() === $name ) $org['url'] = home_url( '/' );
+		$writers = [ $org ];
+	}
 
 	// 投稿者ユーザーの Person ノード（@id が /author/〜#author）を除去
 	$graph = array_values( array_filter(

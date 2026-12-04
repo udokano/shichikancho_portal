@@ -12,7 +12,8 @@ the_post();
 $thumb    = get_the_post_thumbnail_url( get_the_ID(), 'large' ) ?: '';
 
 if ( function_exists( 'schema_article' ) ) schema_article( get_the_ID() );
-$author   = get_the_author();
+// 投稿者は admin のままの記事が多いため、ログイン名は出さず運営者名にする
+$author   = sc_post_author_display_name( get_the_ID() );
 
 // 目次（h2/h3 から自動生成）
 $content_html = apply_filters( 'the_content', get_the_content() );
